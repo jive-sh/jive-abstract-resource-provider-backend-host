@@ -37,3 +37,46 @@ export const backendHost = defineProvider({
 
 /** The functions a backend host connector exposes, as the build checks them. */
 export type BackendHostComponentApi<Name extends string | undefined = string | undefined> = ProviderComponentApi<typeof backendHost, Name>;
+
+const deploymentId = segmentedId({
+  parts: [{ name: "name", allowed: /^[a-z0-9](?:[a-z0-9-]{0,62})$/ }],
+  ignoresCase: true,
+  reach: "name",
+});
+
+const target = v.object({ type: v.string(), immutableId: v.string() });
+const deploymentSpec = v.object({
+  name: v.string(),
+  accountId: v.string(),
+  compute: target,
+  storage: v.array(target),
+});
+
+/** A named deployment binds one job's code and backing storage targets to a provider account. */
+export const backendHostWithDeployments = defineProvider({
+  ...backendHost,
+  resourceTypes: {
+    ...backendHost.resourceTypes,
+    deployment: defineResourceType({
+      module: "deployments",
+      spec: deploymentSpec,
+      resource: v.object({ id: v.string(), ...deploymentSpec.fields }),
+      changes: v.object({}),
+      parent: v.object({}),
+      id: deploymentId,
+      createdIn: {
+        id: deploymentId,
+        read: ({ name }) => deploymentId.ofParts({ name }),
+        write: (spec, { parts }) => ({ ...spec, name: parts["name"]! }),
+      },
+      listedIn: { id: null, read: () => "everything", write: (parent) => parent },
+      idAfter: () => "unchanged",
+      permissions: ["deploy", "administer"],
+      requires: { create: "administer", get: "deploy", list: "administer", update: "administer", remove: "administer" },
+      operations: {},
+    }),
+  },
+});
+
+export type BackendHostDeploymentComponentApi<Name extends string | undefined = string | undefined> =
+  ProviderComponentApi<typeof backendHostWithDeployments, Name>;

@@ -3,7 +3,7 @@
   "license": "MIT",
   "name": "jive-abstract-connector-backend-host",
   "description": "The Jive abstract for backend hosts: servers, managed or self-hosted. A connector of one is a Convex component exposing the functions this contract names.",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "type": "module",
   "peerDependencies": {
     "convex": "^1.48.0",
