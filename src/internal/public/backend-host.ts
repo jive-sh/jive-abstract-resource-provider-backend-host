@@ -20,6 +20,8 @@ export const backendHost = defineProvider({
   resourceTypes: {
     server: defineResourceType({
       module: "servers",
+      label: "Servers",
+      description: "Servers an organization's code runs on, managed by the host or self-hosted",
       spec: v.object({ name: v.string(), hosting }),
       resource: v.object({ id: v.string(), name: v.string(), url: v.string(), hosting: v.union(v.literal("managed"), v.literal("selfHosted")) }),
       changes: v.object({}),
@@ -59,6 +61,8 @@ export const backendHostWithDeployments = defineProvider({
     ...backendHost.resourceTypes,
     deployment: defineResourceType({
       module: "deployments",
+      label: "Deployments",
+      description: "Named deployments that bind one job's code and storage to an account on the host",
       spec: deploymentSpec,
       resource: v.object({ id: v.string(), ...deploymentSpec.fields }),
       changes: v.object({}),

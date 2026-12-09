@@ -1,20 +1,42 @@
-# jive-abstract-connector-backend-host
+# jive-abstract-resource-provider-backend-host
 
-The Jive abstract for backend hosts: servers, managed or self-hosted. It declares the provider's resource types, each with its CRUD functions, and
-builds a connector's contract from them. A connector, a `jive-connector-*` package that depends on this one, extends
-it: a Convex component exposing `BackendHostComponentApi`, plus its connect code
-([jive-abstract-connector](https://github.com/jive-sh/jive-abstract-connector)).
+The Jive resource provider for backend hosts. It defines what every backend host looks like to Jive: its resource
+types (the servers an organization's code runs on, and the deployments that bind a job's code to them), the fields each
+one takes and returns, the permissions a grant can give on it, and the functions a connector exposes for it. A
+connector for a real system, such as `jive-connector-convex` or `jive-connector-cloudflare`, implements it, so an
+organization's deploys reach every backend host the same way, and the Jive app shows the same names for these
+resources on every backend host connector's page.
 
-The definition is in `src/internal/public/backend-host.ts`. A connector's scaffold writes its functions and validators from
-it, and its build fails when the component differs from the contract.
+This package is a library with no sign-in and no CLI. Signing in, the gate that checks every call, and the
+`jive-connector` CLI that builds a connector belong to
+[jive-abstract-connector](https://github.com/jive-sh/jive-abstract-connector), which defines `defineProvider` and
+`defineConnector`.
 
-## Deployment resources
+## Resource types
 
-Connectors with deployment targets implement `backendHostWithDeployments` and
-`BackendHostDeploymentComponentApi` under the existing `backend-host` kind.
-The server-only contract remains available to existing connectors.
+| Type | Label | Module | Is | Permissions |
+| --- | --- | --- | --- | --- |
+| `server` | Servers | `servers` | A server an organization's code runs on, managed by the host or self-hosted | `deploy` (get), `administer` (create, list, update, remove) |
+| `deployment` | Deployments | `deployments` | A named deployment binding one job's code and storage to an account on the host | `deploy` (get), `administer` (create, list, update, remove) |
 
-A deployment names one provider account, its immutable compute target, and
-its immutable storage targets. A single `deployment:deploy` grant covers the
-binding. The connector checks the bound provider IDs before it issues a
-credential. Changing targets requires a new binding and grant.
+The package exports two providers of kind `backend-host`. `backendHost` has servers only. `backendHostWithDeployments`
+has servers and deployments, for a host whose code runs as named deployments. A managed server is the host's, in its own
+account; a self-hosted one is a person's, reached at their address with the admin key their connection holds. Only the
+connector holds either, and a job gets at most one short-lived deploy key for one server. A server's id is its
+organization's name.
+
+The definition is in `src/internal/public/backend-host.ts`.
+
+## Implementing it
+
+A connector lists one of these providers with every other provider its account offers, under one sign-in:
+
+```ts
+import { defineConnector } from "jive-abstract-connector";
+import { backendHost } from "jive-abstract-resource-provider-backend-host";
+
+export const connector = defineConnector({ providers: [backendHost], system });
+```
+
+Its component then exposes `BackendHostComponentApi` (or `BackendHostDeploymentComponentApi` for
+`backendHostWithDeployments`), and the connector's build fails when the component's functions differ from it.
