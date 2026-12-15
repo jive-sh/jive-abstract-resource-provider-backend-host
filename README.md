@@ -25,6 +25,9 @@ account; a self-hosted one is a person's, reached at their address with the admi
 connector holds either, and a job gets at most one short-lived deploy key for one server. A server's id is its
 organization's name.
 
+A workflow declares a named `server` or `deployment` and the permissions it needs. Its organization binds the
+name to an instance on its own backend host connector. A CI job needs its own deploy grant to obtain a credential.
+
 The definition is in `src/internal/public/backend-host.ts`.
 
 ## Implementing it
